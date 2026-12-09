@@ -107,7 +107,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>Personal Asset Manager <span style="font-size:16px; font-weight:normal; color:#666; margin-left:12px;">v2.5.20</span></h1>
+    <h1>Personal Asset Manager <span style="font-size:16px; font-weight:normal; color:#666; margin-left:12px;">v2.5.21</span></h1>
   </div>
 
   <div class="card">
@@ -124,7 +124,7 @@
   <div id="appArea" class="hidden">
     <div class="card" id="navigationArea"><div class="nav-row"><button type="button" class="nav-button" data-page="dashboard">Dashboard</button><button type="button" class="nav-button" data-page="records">Asset Records</button><button type="button" class="nav-button" data-page="income-transactions">Income Transactions</button><button type="button" class="nav-button" data-page="stock-summary">Stock Summary</button><button type="button" class="nav-button" data-page="stock-transactions">Stock Transactions</button><button type="button" class="nav-button" data-page="master">Master</button></div><div class="section-note" style="margin-top:10px;">URL hash controls the screen: <code>#dashboard</code>, <code>#records</code>, <code>#income-transactions</code>, <code>#stock-summary</code>, <code>#stock-transactions</code>, <code>#master</code>.</div></div>
 
-    <div class="hidden" aria-hidden="true"><select id="chartStartMonth"></select><select id="chartEndMonth"></select><select id="setupMonthSelect"></select><select id="detailMonthSelect"></select><input type="month" id="incomeSummaryStart" /><input type="month" id="incomeSummaryEnd" /></div>
+    <div style="display:none" aria-hidden="true"><select id="chartStartMonth"></select><select id="chartEndMonth"></select><select id="setupMonthSelect"></select><select id="detailMonthSelect"></select><input type="month" id="incomeSummaryStart" /><input type="month" id="incomeSummaryEnd" /></div>
       <div id="dashboardPage" class="page-section">
       <div class="card"><h2>Selected Month Total Asset Value</h2><div id="totalValue" class="summary-value">Loading...</div><div id="totalCaption" class="section-note"></div></div>
       <div class="card">
@@ -330,18 +330,18 @@
 
     function setupYearMonthControls(){
       const configs=[
-        {prefix:'chartStart',legacy:chartStartMonthEl,values:()=>getExistingMonths(),onChange:renderCategoryTrendChart},
-        {prefix:'chartEnd',legacy:chartEndMonthEl,values:()=>getExistingMonths(),onChange:renderCategoryTrendChart},
+        {prefix:'chartStart',legacy:chartStartMonthEl,values:()=>Array.from(chartStartMonthEl.options).map(o=>o.value),onChange:renderCategoryTrendChart},
+        {prefix:'chartEnd',legacy:chartEndMonthEl,values:()=>Array.from(chartEndMonthEl.options).map(o=>o.value),onChange:renderCategoryTrendChart},
         {prefix:'setup',legacy:setupMonthSelectEl,values:()=>Array.from(setupMonthSelectEl.options).map(o=>o.value),onChange:updateMonthSetupState},
-        {prefix:'detail',legacy:detailMonthSelectEl,values:()=>getExistingMonths(),onChange:()=>{selectedMonth=detailMonthSelectEl.value;renderDetails();updateSelectedMonthTotal();}},
+        {prefix:'detail',legacy:detailMonthSelectEl,values:()=>Array.from(detailMonthSelectEl.options).map(o=>o.value),onChange:()=>{selectedMonth=detailMonthSelectEl.value;renderDetails();updateSelectedMonthTotal();}},
         {prefix:'incomeSummaryStart',legacy:incomeSummaryStartEl,values:()=>incomeTransactionRows.map(r=>getMonth(r.income_date)),onChange:renderPeriodIncomeSummary},
         {prefix:'incomeSummaryEnd',legacy:incomeSummaryEndEl,values:()=>incomeTransactionRows.map(r=>getMonth(r.income_date)),onChange:renderPeriodIncomeSummary}
       ];
       function refresh(config){
         const y=$(config.prefix+'Year'),m=$(config.prefix+'Month');
         const months=[...new Set(config.values().filter(v=>/^\d{4}-\d{2}$/.test(v)))];
-        const selected=config.legacy.value||currentMonth();
-        const years=[...new Set([...months.map(v=>v.slice(0,4)),selected.slice(0,4)])].sort((a,b)=>b.localeCompare(a));
+        const selected=/^\d{4}-\d{2}$/.test(config.legacy.value)?config.legacy.value:(months.length?months[months.length-1]:currentMonth());
+        const years=[...new Set([...months.map(v=>v.slice(0,4)),selected.slice(0,4)].filter(v=>/^\d{4}$/.test(v)))].sort((a,b)=>b.localeCompare(a));
         const oldY=y.value,oldM=m.value;
         y.innerHTML='';years.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;y.appendChild(o);});
         m.innerHTML='';for(let i=1;i<=12;i++){const v=String(i).padStart(2,'0'),o=document.createElement('option');o.value=v;o.textContent=v;m.appendChild(o);}
@@ -362,7 +362,7 @@
         c.refresh=()=>refresh(c);
       });
       window.refreshYearMonthControls=()=>configs.forEach(c=>c.refresh());
-      window.refreshYearMonthControls();
+      // Controls are populated after their underlying data is loaded.
     }
     function formatValueJpy(v){return Math.floor(Number(v||0)).toLocaleString();}
   function formatUnitPrice(v){return Number(v||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});}
